@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- Top Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:background="#1E1E1E">
+
+        <Button
+            android:id="@+id/btnParityBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&lt; Back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Conversion Parity Test"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:paddingStart="12dp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tensor Parity Verification"
+                android:textStyle="bold"
+                android:textSize="18sp"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tests LiteRT interpreter execution against reference tensors (input.bin / output_ref.bin) from original PyTorch model to isolate runtime from preprocessing."
+                android:textSize="13sp"
+                android:textColor="#555555"
+                android:layout_marginBottom="16dp" />
+
+            <Button
+                android:id="@+id/btnRunParity"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Run Parity Comparison"
+                android:layout_marginBottom="16dp" />
+
+            <TextView
+                android:id="@+id/tvParityStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:text="Status: Not Run"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:id="@+id/tvParityDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#F0F0F0"
+                android:padding="12dp"
+                android:fontFamily="monospace"
+                android:textSize="12sp"
+                android:textColor="#111111"
+                android:text="Reference tensors location:\n/sdcard/Android/data/org.research.carddamage/files/parity/\n(input.bin and output_ref.bin)" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
