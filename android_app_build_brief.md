@@ -33,15 +33,15 @@ You are an AI coding assistant. Build the Android app described below. This brie
 
 | Item | Value |
 |---|---|
-| File | `cardd_damage_detector_best.tflite`, placed in `app/src/main/assets/` (12,768,806 bytes, FP32) |
+| File | `yolov8n_cardd.tflite`, placed in `app/src/main/assets/` (12,768,791 bytes, FP32) |
 | Architecture | Ultralytics YOLOv8n, **detection only** (no masks) |
 | Input | shape `[1, 3, 640, 640]`, float32, **channels-first (NCHW)**, RGB, values scaled 0-1 |
 | Output | one tensor, shape `[1, 10, 8400]` |
 | Output rows | rows 0-3 = `cx, cy, w, h`; rows 4-9 = class scores. **No objectness score.** |
 | Classes (id: name) | 0 dent, 1 scratch, 2 crack, 3 glass shatter, 4 lamp broken, 5 tire flat |
 | Letterbox | resize keeping aspect ratio, pad with gray value 114/255 to 640x640, centered |
-| Default confidence | 0.35 |
-| Default NMS IoU | 0.6, class-aware |
+| Default confidence | 0.25 |
+| Default NMS IoU | 0.45, class-aware |
 | Max detections | 300 |
 
 **Do not hard-code these.** Put them in `assets/model_config.json` (class names, input size, thresholds, expected shapes) and read them at startup.
@@ -83,7 +83,7 @@ You are an AI coding assistant. Build the Android app described below. This brie
 
 ```
 app/src/main/
-  assets/  cardd_damage_detector_best.tflite, model_config.json
+  assets/  yolov8n_cardd.tflite, model_config.json
   java/.../
     MainActivity.kt          // screen switching only
     detector/DamageDetector.kt    // load model, run inference
@@ -109,12 +109,12 @@ README.md
 3. **Pack to NCHW float32.** Fill a preallocated direct `ByteBuffer` (native byte order) in the order all-R, then all-G, then all-B, each value `/255f`. Reuse buffers; allocate nothing per image on the hot path.
 4. **Run the interpreter** (one reused instance, `setNumThreads(n)`, XNNPACK on).
 5. **Decode output** without allocating a transposed copy: for candidate `i` in `0 until 8400`, the value of row `r` is `out[r * 8400 + i]`. Take the best class score and its class id; drop candidates below the **confidence floor**. Convert `cx,cy,w,h` to `x1,y1,x2,y2`.
-6. **Pre-filter and NMS.** Keep the top 300 by score, then run **class-aware NMS** at the configured IoU. Keep at most 300 detections.
+6. **Pre-filter and NMS.** Keep the top-K candidates by score (`pre_nms_top_k` from `model_config.json`, e.g. 3000), then run **class-aware NMS** at the configured IoU. Keep at most 300 detections.
 7. **Un-letterbox.** `x = (x_model - padX) / scale`, same for y; clamp to image bounds.
 8. Return `Detection(classId, className, confidence, x1, y1, x2, y2)` in **original image pixel coordinates**.
 
 Two thresholds exist:
-- **Display threshold** (default 0.35, adjustable by slider): what the user sees.
+- **Display threshold** (default 0.25, adjustable by slider): what the user sees.
 - **Logging floor** (default 0.01): the lowest confidence kept after NMS and written to the exports, so the researcher can recompute precision, recall, and mAP at any threshold offline. The slider only re-filters stored detections and never re-runs the model.
 
 Timing: measure each stage separately with `System.nanoTime()`: `decode_ms`, `preprocess_ms`, `inference_ms`, `postprocess_ms`, `total_ms`. Time only the stage itself, not logging or UI work.
@@ -156,7 +156,7 @@ Generate a `run_id` (timestamp plus short random suffix). Record: app version, m
 
 ### 8.4 Conversion parity (`ParityTest`)
 Two checks:
-1. **Tensor parity.** If `parity/input.bin` and `parity/output_ref.bin` exist (raw little-endian float32; input `1x3x640x640`, output `1x10x8400`; supplied by the researcher), feed the input to the interpreter and compare with the reference output. Report max absolute difference, mean absolute difference, and the number of values differing by more than 1e-3. This isolates the runtime from preprocessing.
+1. **Tensor parity.** If `parity/input.bin` and `parity/output_ref.bin` exist (raw little-endian float32; input `1x3x640x640`, output `1x10x8400`; supplied by the researcher), feed the input to the interpreter and compare with the reference output. Report max absolute difference, mean absolute difference, and the number of values differing by more than 1e-3 (pass tolerance: 0.01). This isolates the runtime from preprocessing.
 2. **Detection parity.** The exporter writes the app's detections for each image in the same CSV schema as the reference predictions from the original PyTorch `best.pt` (Section 10). The desktop script compares the two. This also tests the app's preprocessing and postprocessing.
 
 ### 8.5 Memory, battery, thermal samplers (`Sensors`)

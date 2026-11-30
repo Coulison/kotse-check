@@ -23,6 +23,7 @@ def summarize_timings(timings_csv: str):
         return
 
     df = pd.read_csv(timings_csv)
+    df["pipeline_ms"] = df["preprocess_ms"] + df["inference_ms"] + df["postprocess_ms"]
     print(f"\n========================================================")
     print(f"TIMINGS SUMMARY: {timings_csv}")
     print(f"Total rows: {len(df)}")
@@ -49,7 +50,7 @@ def summarize_timings(timings_csv: str):
         print("No 'measure' phase rows found.")
         return
 
-    stages = ["decode_ms", "preprocess_ms", "inference_ms", "postprocess_ms", "total_ms"]
+    stages = ["decode_ms", "preprocess_ms", "inference_ms", "postprocess_ms", "pipeline_ms", "total_ms"]
     threads_list = sorted(measure_df["threads"].unique())
 
     for th in threads_list:
@@ -67,7 +68,7 @@ def summarize_timings(timings_csv: str):
             std_v = np.std(vals, ddof=1) if len(vals) > 1 else 0.0
             min_v = np.min(vals)
             median_v = np.median(vals)
-            p95_v = np.percentile(vals, 95)
+            p95_v = np.percentile(vals, 95, method="lower")
             max_v = np.max(vals)
 
             print(f"{stage:<16} | {mean_v:<8.2f} | {std_v:<8.2f} | {min_v:<8.2f} | {median_v:<8.2f} | {p95_v:<8.2f} | {max_v:<8.2f}")

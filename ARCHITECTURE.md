@@ -66,9 +66,9 @@ graph TD
 ## 2. Subsystem Breakdown
 
 ### 2.1 Presentation Layer (`org.research.carddamage.ui` & `MainActivity`)
-- **Single-Activity Architecture**: The entire application runs inside [`MainActivity`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/MainActivity.kt) inheriting from `AppCompatActivity`.
+- **Single-Activity Architecture**: The entire application runs inside [`MainActivity`](app/src/main/java/org/research/carddamage/MainActivity.kt) inheriting from `AppCompatActivity`.
 - **Zero-Navigation Dependency**: Screen routing is handled through an `enum class Screen { HOME, RESULT, BENCHMARK, PARITY, DEVICE_INFO, SETTINGS, CAMERA }`. View hierarchies are dynamically inflated into `R.id.mainContainer` with back-stack callbacks intercepted via `OnBackPressedCallback`.
-- **Custom Hardware-Accelerated Rendering**: [`AnnotatedImageView`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/ui/AnnotatedImageView.kt) extends `View` to render the source photo with fitted aspect ratios and overlays bounding boxes and label chips directly on the Android `Canvas`.
+- **Custom Hardware-Accelerated Rendering**: [`AnnotatedImageView`](app/src/main/java/org/research/carddamage/ui/AnnotatedImageView.kt) extends `View` to render the source photo with fitted aspect ratios and overlays bounding boxes and label chips directly on the Android `Canvas`.
 - **Design System**: Strict slate-dark theme implemented in `res/values/themes.xml`, `colors.xml`, and `styles.xml`, utilizing Material Components (`MaterialButton`, cards, monospace code containers).
 
 ### 2.2 Model & Inference Pipeline (`org.research.carddamage.detector`)
@@ -90,7 +90,7 @@ sequenceDiagram
     Note over TFLite: CPU inference with XNNPACK<br/>Direct memory mapping (1x10x8400)
     TFLite-->>App: Raw tensor [1, 10, 8400]
     App->>Post: outBuffer + LetterboxInfo + Thresholds
-    Note over Post: 1. Strided candidate decode (cx,cy,w,h + class scores)<br/>2. Confidence floor filtering<br/>3. Top-300 score pruning<br/>4. Class-aware NMS (IoU)<br/>5. Un-letterbox coordinates to original image pixels
+    Note over Post: 1. Strided candidate decode (cx,cy,w,h + class scores)<br/>2. Confidence floor filtering<br/>3. Top-K score pruning (pre_nms_top_k=3000)<br/>4. Class-aware NMS (IoU)<br/>5. Un-letterbox coordinates to original image pixels
     Post-->>App: List<Detection>
     App-->>Res: PipelineResult (Timings + Detections + Bitmap)
 ```
@@ -99,7 +99,7 @@ sequenceDiagram
 - **Zero-Allocation Hot Path**: Pre-allocated direct `ByteBuffer` (native byte order) is reused across inferences to avoid GC pauses and allocation churn.
 - **Strided Tensor Decoding**: Rather than allocating transposed copies of the `[1, 10, 8400]` output, candidates are decoded directly via strided indexing: `value = out[row * 8400 + candidateIndex]`.
 - **Dual Threshold Strategy**:
-  - *Display Threshold* (default `0.35`): Configurable at runtime via slider without re-running the model.
+  - *Display Threshold* (default `0.25`): Configurable at runtime via slider without re-running the model.
   - *Logging Floor* (default `0.01`): Captures all candidate detections for comprehensive offline mAP evaluation.
 
 ### 2.3 Research Instrumentation & Telemetry (`org.research.carddamage.research`)
@@ -107,11 +107,11 @@ Designed to output rigorous, publishable datasets without network access:
 
 | Component | Responsibility | Generated Output |
 |---|---|---|
-| [`BenchmarkRunner`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/research/BenchmarkRunner.kt) | Runs cold-start, warmup iterations, repeat iterations, and sweeps across CPU thread counts `{1, 2, 4, cores}`. | `timings.csv`, `run_summary.json` |
-| [`Sensors`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/research/Sensors.kt) | Samples PSS / Native Heap memory, sticky battery broadcasts (temperature, level, charging state), and Android thermal status (`PowerManager`). | `sustained.csv` |
-| [`DeviceInfo`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/research/DeviceInfo.kt) | Records device fingerprinting, LineageOS build string, model SHA-256, tensor layouts, and audits for absence of GMS and INTERNET permissions. | `device.json` |
-| [`ParityTest`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/research/ParityTest.kt) | Compares runtime outputs against ground-truth reference tensors (`input.bin`, `output_ref.bin`) exported from the original PyTorch model. | `parity.json` |
-| [`Exporter`](file:///C:/Users/JusLe/Documents/GitHub/DA-YOLOv8n/app/src/main/java/org/research/carddamage/research/Exporter.kt) | Writes all metadata and detections to app-specific external files (`runs/<run_id>/`) or user-selected folders via Storage Access Framework (SAF). | `detections.csv`, run bundles |
+| [`BenchmarkRunner`](app/src/main/java/org/research/carddamage/research/BenchmarkRunner.kt) | Runs cold-start, warmup iterations, repeat iterations, and sweeps across CPU thread counts `{1, 2, 4, cores}`. | `timings.csv`, `run_summary.json` |
+| [`Sensors`](app/src/main/java/org/research/carddamage/research/Sensors.kt) | Samples PSS / Native Heap memory, sticky battery broadcasts (temperature, level, charging state), and Android thermal status (`PowerManager`). | `sustained.csv` |
+| [`DeviceInfo`](app/src/main/java/org/research/carddamage/research/DeviceInfo.kt) | Records device fingerprinting, LineageOS build string, model SHA-256, tensor layouts, and audits for absence of GMS and INTERNET permissions. | `device.json` |
+| [`ParityTest`](app/src/main/java/org/research/carddamage/research/ParityTest.kt) | Compares runtime outputs against ground-truth reference tensors (`input.bin`, `output_ref.bin`) exported from the original PyTorch model. | `parity.json` |
+| [`Exporter`](app/src/main/java/org/research/carddamage/research/Exporter.kt) | Writes all metadata and detections to app-specific external files (`runs/<run_id>/`) or user-selected folders via Storage Access Framework (SAF). | `detections.csv`, run bundles |
 
 ---
 

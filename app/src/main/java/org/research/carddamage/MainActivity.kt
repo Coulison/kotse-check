@@ -15,6 +15,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.view.LayoutInflater
+import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -101,6 +103,21 @@ class MainActivity : AppCompatActivity() {
 
     // CameraX
     private var imageCapture: ImageCapture? = null
+    private var orientationListenerActive = false
+    private val orientationListener by lazy {
+        object : OrientationEventListener(this) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation == ORIENTATION_UNKNOWN) return
+                val rotation = when (orientation) {
+                    in 45..134 -> Surface.ROTATION_270
+                    in 135..224 -> Surface.ROTATION_180
+                    in 225..314 -> Surface.ROTATION_90
+                    else -> Surface.ROTATION_0
+                }
+                imageCapture?.targetRotation = rotation
+            }
+        }
+    }
 
     // Pick image contract
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -178,11 +195,38 @@ class MainActivity : AppCompatActivity() {
         showScreen(Screen.HOME)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (currentScreen == Screen.CAMERA && imageCapture != null) {
+            enableOrientationListener()
+        }
+    }
+
+    override fun onPause() {
+        disableOrientationListener()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        disableOrientationListener()
         benchmarkJob?.cancel()
         detector?.close()
         inferenceExecutor.shutdown()
+    }
+
+    private fun enableOrientationListener() {
+        if (!orientationListenerActive && orientationListener.canDetectOrientation()) {
+            orientationListener.enable()
+            orientationListenerActive = true
+        }
+    }
+
+    private fun disableOrientationListener() {
+        if (orientationListenerActive) {
+            orientationListener.disable()
+            orientationListenerActive = false
+        }
     }
 
     private fun loadModelConfigAsync() {
@@ -205,6 +249,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showScreen(screen: Screen) {
+        if (currentScreen == Screen.CAMERA && screen != Screen.CAMERA) {
+            disableOrientationListener()
+        }
         currentScreen = screen
         container.removeAllViews()
         val inflater = LayoutInflater.from(this)
@@ -824,8 +871,8 @@ class MainActivity : AppCompatActivity() {
         cbSaveAnnotated.isChecked = prefs.saveAnnotatedCopies
 
         btnSave.setOnClickListener {
-            val conf = etDisplayConf.text.toString().toFloatOrNull() ?: 0.35f
-            val iou = etNmsIou.text.toString().toFloatOrNull() ?: 0.60f
+            val conf = etDisplayConf.text.toString().toFloatOrNull() ?: 0.25f
+            val iou = etNmsIou.text.toString().toFloatOrNull() ?: 0.45f
             val floor = etFloor.text.toString().toFloatOrNull() ?: 0.01f
             val th = etThreads.text.toString().toIntOrNull() ?: 4
 
@@ -864,6 +911,7 @@ class MainActivity : AppCompatActivity() {
     private fun startCameraX(previewView: PreviewView) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({
+            if (currentScreen != Screen.CAMERA) return@addListener
             val cameraProvider = cameraProviderFuture.get()
             val preview = Preview.Builder().build().also {
                 it.setSurfaceProvider(previewView.surfaceProvider)
@@ -883,6 +931,7 @@ class MainActivity : AppCompatActivity() {
                     preview,
                     imageCapture
                 )
+                enableOrientationListener()
             } catch (e: Exception) {
                 Toast.makeText(this, "Failed to bind camera: ${e.message}", Toast.LENGTH_SHORT).show()
             }

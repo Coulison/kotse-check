@@ -21,7 +21,7 @@ data class BenchmarkConfig(
     val repeatsCount: Int = 100,
     val pauseBetweenConfigsMs: Long = 30000L,
     val loggingFloor: Float = 0.01f,
-    val nmsIou: Float = 0.6f
+    val nmsIou: Float = 0.45f
 )
 
 data class SustainedConfig(
@@ -29,7 +29,7 @@ data class SustainedConfig(
     val maxCount: Int = 300,
     val maxDurationSeconds: Int = 300, // 5 min
     val loggingFloor: Float = 0.01f,
-    val nmsIou: Float = 0.6f
+    val nmsIou: Float = 0.45f
 )
 
 class BenchmarkRunner(
@@ -235,7 +235,7 @@ class BenchmarkRunner(
                 })
             }
             put("results", resArr)
-            put("notes", "Measured with XNNPACK CPU delegate")
+            put("notes", "Measured with XNNPACK CPU delegate. end_to_end_ms includes image decode.")
         }
         session.writeLatencyJson(latencyJson)
 

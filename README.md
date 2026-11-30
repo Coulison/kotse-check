@@ -27,7 +27,7 @@ All model parameters are externalized into `assets/model_config.json` and verifi
 | **Output Rows** | Rows 0..3 = `cx, cy, w, h`; Rows 4..9 = Class confidence scores (no objectness score) |
 | **Classes** | `0: dent`, `1: scratch`, `2: crack`, `3: glass shatter`, `4: lamp broken`, `5: tire flat` |
 | **Letterbox** | Resize maintaining aspect ratio, padded with gray 114 to 640x640, centered |
-| **Default Thresholds** | Display confidence: 0.35 (slider adjustable); NMS IoU: 0.60 (class-aware); Logging floor: 0.01 |
+| **Default Thresholds** | Display confidence: 0.25 (slider adjustable); NMS IoU: 0.45 (class-aware); Logging floor: 0.01; Pre-NMS top-K: 3000; Max detections: 300 |
 | **Box Normalization** | Auto-detected at runtime: if `max(cx, cy, w, h) <= 1.5`, values are scaled by 640; logged to `device.json` |
 
 ---
@@ -139,7 +139,7 @@ adb pull /sdcard/Android/data/org.research.carddamage/files/runs/ ./research_run
 
 4. **Conversion Parity Test**:
    - Tap **Conversion Parity Test** -> **Run Parity Comparison**.
-   - Compares raw LiteRT output against PyTorch reference `output_ref.bin` with tolerance threshold `1e-3`.
+   - Compares raw LiteRT output against PyTorch reference `output_ref.bin` with pass tolerance `0.01` (and counts elements exceeding `0.001`).
    - Displays max absolute difference, mean difference, and PASS/FAIL.
 
 5. **Device & Offline Audit**:
@@ -176,33 +176,39 @@ All runs are exported under `runs/<run_id>/`:
 
 ## 8. Desktop Evaluation Tools (`tools/`)
 
-Two lightweight Python scripts (requiring only `numpy` and `pandas`) are provided in `tools/`:
+Lightweight Python scripts (requiring only `numpy` and `pandas`) are provided in `tools/`:
 
 ### 1. Timing Summary & Thermal Plotting
 ```bash
 python tools/summarize_timings.py --timings runs/run_xxx/timings.csv --sustained runs/run_xxx/sustained.csv --plot thermal_curve.png
 ```
-- Prints per-thread, per-stage stats (mean, std, min, median, p95, max).
+- Prints per-thread, per-stage stats (mean, std, min, median, p95 using `method="lower"` to match `Stats.kt`, max), including both `pipeline_ms` (`preprocess_ms + inference_ms + postprocess_ms`) and `total_ms` (`decode_ms + pipeline_ms`).
 - Flags cold start separately.
 - Plots latency degradation vs battery temperature over time.
 
-### 2. Accuracy & Parity Evaluation
+### 2. mAP Evaluation (Ultralytics-aligned 101-point AP)
+```bash
+python tools/evaluate_map.py --detections runs/run_xxx/detections.csv --labels path/to/yolo_labels/ --out map.json
+```
+- Deduplicates repeated benchmark passes per image (`det_idx == 0` pass tracking), then computes per-class and overall AP50 and mAP@0.5:0.95 with 101-point interpolation.
+
+### 3. Confidence-Threshold & Image-Level Evaluation
 ```bash
 # Evaluate against YOLO format label txt files
-python tools/evaluate_predictions.py --detections runs/run_xxx/detections.csv --labels path/to/yolo_labels/ --conf 0.35
+python tools/evaluate_predictions.py --detections runs/run_xxx/detections.csv --labels path/to/yolo_labels/ --conf 0.25
 
 # Compare directly against PyTorch best.pt reference predictions
-python tools/evaluate_predictions.py --detections runs/run_xxx/detections.csv --reference pytorch_predictions.csv
+python tools/evaluate_predictions.py --detections runs/run_xxx/detections.csv --reference pytorch_predictions.csv --conf 0.25
 ```
 - Greedy one-to-one matching by descending confidence at IoU $\ge 0.50$.
-- Computes Precision, Recall, F1, all-point interpolated AP50 per class and overall mAP50.
+- Computes Precision, Recall, F1, all-point interpolated AP50 per class and overall mAP50 at a fixed confidence threshold.
 - Computes image-level damage recall and false-alarm rates on undamaged vehicles.
 
 ---
 
 ## 9. Google Colab Reference Export Snippet
 
-Run this snippet in Colab to generate reference binary tensors from `cardd_damage_detector_best.tflite` and reference predictions from PyTorch `best.pt`:
+Run this snippet in Colab to generate reference binary tensors from `yolov8n_cardd.tflite` and reference predictions from PyTorch `best.pt`:
 
 ```python
 # ==============================================================
@@ -231,7 +237,7 @@ nchw_input = np.transpose(rgb, (2, 0, 1))[np.newaxis, ...] # [1, 3, 640, 640]
 nchw_input.astype(np.float32).tofile("input.bin")
 
 # Run TFLite interpreter
-interpreter = tf.lite.Interpreter(model_path="cardd_damage_detector_best.tflite")
+interpreter = tf.lite.Interpreter(model_path="yolov8n_cardd.tflite")
 interpreter.allocate_tensors()
 in_idx = interpreter.get_input_details()[0]['index']
 out_idx = interpreter.get_output_details()[0]['index']
@@ -246,7 +252,7 @@ print("Saved input.bin and output_ref.bin successfully!")
 # 2. Export PyTorch best.pt detections to CSV schema
 from ultralytics import YOLO
 model = YOLO("best.pt")
-results = model("test_car.jpg", conf=0.01, iou=0.6)
+results = model("test_car.jpg", conf=0.01, iou=0.45)
 records = []
 for idx, box in enumerate(results[0].boxes):
     cls_id = int(box.cls[0].item())
@@ -257,7 +263,7 @@ for idx, box in enumerate(results[0].boxes):
         "img_w": w, "img_h": h, "det_idx": idx,
         "class_id": cls_id, "class_name": model.names[cls_id],
         "confidence": conf, "x1": xyxy[0], "y1": xyxy[1], "x2": xyxy[2], "y2": xyxy[3],
-        "nms_iou": 0.6, "logging_floor": 0.01
+        "nms_iou": 0.45, "logging_floor": 0.01
     })
 pd.DataFrame(records).to_csv("pytorch_predictions.csv", index=False)
 print("Saved pytorch_predictions.csv!")
@@ -271,7 +277,7 @@ print("Saved pytorch_predictions.csv!")
 - [x] **Zero Network Permission**: Manifest verified with `tools:node="remove"`, merged release manifest contains no `INTERNET` permission.
 - [x] **No Google Play Dependencies**: `releaseRuntimeClasspath` dependency audit confirmed 0 occurrences of `com.google.android.gms`, `firebase`, or `mlkit`.
 - [x] **Release APK Build & Minification**: Built with R8 minification and resource shrinking enabled. Release APK size: **17.4 MB** (budget $\le$ 25 MB).
-- [x] **Uncompressed Model Asset**: Confirmed via zip inspection that `assets/cardd_damage_detector_best.tflite` has `compress_type=0` (stored uncompressed) for zero-copy memory mapping.
+- [x] **Uncompressed Model Asset**: Confirmed via zip inspection that `assets/yolov8n_cardd.tflite` has `compress_type=0` (stored uncompressed) for zero-copy memory mapping.
 - [x] **Unit Tests Passed**:
   - `DetectorMathTest.testLetterboxMathAndInverseRoundTrip` (coordinate round-trip within 0.1 px).
   - `DetectorMathTest.testNchwPackingOrder` (exact NCHW channel plane order).
