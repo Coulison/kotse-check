@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_dark"
     android:orientation="vertical">
 
     <!-- Top Bar -->
@@ -10,12 +11,13 @@
         android:layout_height="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="12dp"
+        android:paddingStart="8dp"
         android:paddingEnd="12dp"
-        android:background="#1E1E1E">
+        android:background="@color/bg_topbar">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnResultBack"
+            style="@style/Widget.App.Button.TopBar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="&lt; Back" />
@@ -26,18 +28,24 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Detection Result"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:paddingStart="12dp" />
+            android:paddingStart="8dp" />
 
         <ToggleButton
             android:id="@+id/toggleAnnotations"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:textOn="Boxes ON"
             android:textOff="Original"
-            android:checked="true" />
+            android:checked="true"
+            android:background="@drawable/bg_button_secondary"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
     </LinearLayout>
 
     <!-- Image View -->
@@ -46,15 +54,16 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#000000" />
+        android:background="@color/black" />
 
     <!-- Bottom Controls and Details -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp"
-        android:background="#F5F5F5">
+        android:padding="16dp"
+        android:background="@drawable/bg_card"
+        android:layout_margin="12dp">
 
         <!-- Confidence Slider -->
         <LinearLayout
@@ -68,6 +77,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Confidence: 35%"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -77,7 +87,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:max="100"
-                android:progress="35" />
+                android:progress="35"
+                android:progressTint="@color/colorPrimary"
+                android:thumbTint="@color/colorAccent" />
         </LinearLayout>
 
         <!-- Timings breakdown -->
@@ -86,18 +98,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="12sp"
-            android:textColor="#333333"
+            android:fontFamily="monospace"
+            android:textColor="@color/colorAccent"
             android:text="Decode: 0ms | Prep: 0ms | Infer: 0ms | Post: 0ms | Total: 0ms"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp" />
+            android:background="@drawable/bg_code"
+            android:padding="8dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp" />
 
         <!-- Detections list / summary -->
         <TextView
             android:id="@+id/tvDetectionsList"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="64dp"
             android:textSize="12sp"
-            android:textColor="#222222"
+            android:textColor="@color/text_secondary"
             android:scrollbars="vertical"
             android:text="No detections" />
     </LinearLayout>

@@ -78,6 +78,13 @@ class RunSession(
     }
 
     @Synchronized
+    fun writeLatencyJson(latency: JSONObject): File {
+        val file = File(runDir, "latency.json")
+        file.writeText(latency.toString(2), Charsets.UTF_8)
+        return file
+    }
+
+    @Synchronized
     fun appendTiming(
         imageId: String,
         iter: Int,

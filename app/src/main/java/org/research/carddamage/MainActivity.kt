@@ -26,7 +26,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -74,7 +74,7 @@ enum class Screen {
     CAMERA
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     // Dedicated single-thread dispatcher for inference
     private val inferenceExecutor = Executors.newSingleThreadExecutor { r ->
@@ -153,6 +153,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Force dark mode for the whole app (fallback if Application class not applied)
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES)
         setContentView(R.layout.activity_main)
         container = findViewById(R.id.mainContainer)
         prefs = AppPreferences(this)

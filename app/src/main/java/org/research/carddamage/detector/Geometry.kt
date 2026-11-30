@@ -28,10 +28,8 @@ data class Letterbox(
             val scale = min(size.toDouble() / srcW, size.toDouble() / srcH)
             val newW = Math.rint(srcW * scale).toInt().coerceIn(1, size)
             val newH = Math.rint(srcH * scale).toInt().coerceIn(1, size)
-            val dw = (size - newW) / 2.0
-            val dh = (size - newH) / 2.0
-            val padX = Math.round(dw - 0.1).toInt()
-            val padY = Math.round(dh - 0.1).toInt()
+            val padX = (size - newW) / 2
+            val padY = (size - newH) / 2
             return Letterbox(srcW, srcH, size, scale, newW, newH, padX, padY)
         }
     }

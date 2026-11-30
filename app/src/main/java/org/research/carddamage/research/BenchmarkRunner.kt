@@ -190,6 +190,55 @@ class BenchmarkRunner(
         }
 
         session.writeRunSummary(summary)
+
+        // Also write Part 6 latency.json
+        val devInfo = DeviceInfo.collect(context, detector)
+        val latencyJson = JSONObject().apply {
+            put("device", JSONObject().apply {
+                put("model", devInfo.optString("model", ""))
+                put("soc", devInfo.opt("soc_model") ?: JSONObject.NULL)
+                put("ram_gb", Math.round(devInfo.optLong("total_ram_mb", 0L) / 1024.0 * 10.0) / 10.0)
+                put("os", "Android ${devInfo.optString("android_release", "")} (SDK ${devInfo.optInt("android_sdk", 0)})")
+                put("app_build", if (org.research.carddamage.BuildConfig.DEBUG) "debug" else "release")
+            })
+            put("model_file", detector.config.modelFile)
+            put("input_size", detector.config.inputSize)
+            put("quantize", JSONObject.NULL)
+            put("runs", config.repeatsCount)
+            put("warmup_runs", config.warmupCount)
+
+            val resArr = JSONArray()
+            for (st in threadStatsList) {
+                resArr.put(JSONObject().apply {
+                    put("delegate", "CPU")
+                    put("threads", st.threads)
+                    put("preprocess_ms", JSONObject().apply {
+                        put("median", st.preprocessStats.median)
+                        put("p95", st.preprocessStats.p95)
+                    })
+                    put("inference_ms", JSONObject().apply {
+                        put("median", st.inferenceStats.median)
+                        put("p95", st.inferenceStats.p95)
+                    })
+                    put("postprocess_ms", JSONObject().apply {
+                        put("median", st.postprocessStats.median)
+                        put("p95", st.postprocessStats.p95)
+                    })
+                    put("end_to_end_ms", JSONObject().apply {
+                        put("median", st.totalStats.median)
+                        put("p95", st.totalStats.p95)
+                        put("mean", st.totalStats.mean)
+                        put("min", st.totalStats.min)
+                        put("max", st.totalStats.max)
+                    })
+                    put("fps_from_median", if (st.totalStats.median > 0) 1000.0 / st.totalStats.median else 0.0)
+                })
+            }
+            put("results", resArr)
+            put("notes", "Measured with XNNPACK CPU delegate")
+        }
+        session.writeLatencyJson(latencyJson)
+
         return threadStatsList
     }
 
