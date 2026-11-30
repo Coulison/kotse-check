@@ -26,7 +26,7 @@ graph TD
 
     subgraph Runtime ["On-Device Runtime & ML Core"]
         LRT[LiteRT Interpreter - XNNPACK CPU Delegate]
-        TFL[cardd_damage_detector_best.tflite - MappedByteBuffer]
+        TFL[yolov8n_cardd.tflite - MappedByteBuffer]
     end
 
     subgraph Research ["Instrumentation & Research Suite (research/)"]

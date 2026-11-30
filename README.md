@@ -20,7 +20,7 @@ All model parameters are externalized into `assets/model_config.json` and verifi
 
 | Item | Value |
 |---|---|
-| **Model Asset** | `cardd_damage_detector_best.tflite` (12,768,806 bytes, FP32, stored uncompressed in APK) |
+| **Model Asset** | `yolov8n_cardd.tflite` (12,768,791 bytes, FP32, stored uncompressed in APK) |
 | **Architecture** | Ultralytics YOLOv8n (detection only, no masks/segmentation) |
 | **Input Shape** | `[1, 3, 640, 640]`, float32, channels-first (**NCHW**), RGB scaled to [0, 1] (NHWC `[1, 640, 640, 3]` supported with automatic fallback) |
 | **Output Shape** | `[1, 10, 8400]`, float32 |

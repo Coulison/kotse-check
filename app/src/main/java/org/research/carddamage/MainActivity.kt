@@ -193,6 +193,9 @@ class MainActivity : AppCompatActivity() {
                 modelConfig = cfg
                 val det = DamageDetector(applicationContext, cfg)
                 detector = det
+                withContext(Dispatchers.Main) {
+                    findViewById<TextView>(R.id.tvHomeModelStatus)?.text = "Model: ${cfg.modelFile}"
+                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@MainActivity, "Model config error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -250,6 +253,12 @@ class MainActivity : AppCompatActivity() {
 
         view.findViewById<Button>(R.id.btnSettings).setOnClickListener {
             showScreen(Screen.SETTINGS)
+        }
+
+        val tvStatus = view.findViewById<TextView>(R.id.tvHomeModelStatus)
+        val cfg = modelConfig
+        if (cfg != null && tvStatus != null) {
+            tvStatus.text = "Model: ${cfg.modelFile}"
         }
     }
 
