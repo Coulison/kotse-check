@@ -1,6 +1,6 @@
-# Lightweight Offline Car-Damage Detector for LineageOS (Research App)
+# KotseCheck Android Car-Damage Detector (Research App)
 
-An offline Android research app that runs a YOLOv8n car-damage detection model on photos, visualizes detected damage as bounding boxes, and records rigorous, exportable on-device measurements (per-stage latency, memory checkpoints, battery and thermal telemetry, conversion parity, and raw predictions) for academic publication and offline evaluation.
+An offline Android research app that runs a YOLOv8n car-damage detection model on photos, visualizes possible damage as bounding boxes, and records exportable on-device measurements for academic evaluation. The app supports Android 8.0 (API 26) and later, including Android 10. The reported phone benchmark used a Samsung SM-A750GN.
 
 ---
 
@@ -9,7 +9,7 @@ An offline Android research app that runs a YOLOv8n car-damage detection model o
 > **Research Prototype Notice**  
 > *Research prototype. Shows possible damage for human review. Not an assessment.*
 
-- **Non-commercial research tool**: Designed for researchers evaluating on-device edge inference on custom AOSP / LineageOS ROMs.
+- **Research prototype**: Evaluates on-device image detection on Android phones. It is not limited to a specific Android ROM.
 - **Human-in-the-loop**: Identifies *where possible damage may be* for human review. It does **not** estimate repair costs, compute claim decisions, assess structural safety, or output damage severity percentages.
 
 ---
@@ -32,22 +32,20 @@ All model parameters are externalized into `assets/model_config.json` and verifi
 
 ---
 
-## 3. Strict Offline & No-Google Guarantee
+## 3. Offline Operation
 
-Targeted specifically for **LineageOS without Google Play Services**:
-- **Zero Network Permissions**: The app does **not** declare `android.permission.INTERNET` or `android.permission.ACCESS_NETWORK_STATE`. The AndroidManifest actively strips these permissions (`tools:node="remove"`).
-- **No Google Play Dependencies**: Uses the bundled `com.google.ai.edge.litert:litert` runtime (pure CPU with XNNPACK). No `com.google.android.gms`, no Firebase, no MLKit.
-- **Self-Auditing Screen**: The in-app *Device & Offline Check* screen queries the package manager and manifest to formally verify that GMS is not installed and no internet permission is requested.
-- **Flight Mode Ready**: Fully functional in airplane mode without any user accounts.
+The app performs image inference locally using the bundled LiteRT runtime and does not need an account or network connection for detection. The manifest removes `android.permission.INTERNET` and `android.permission.ACCESS_NETWORK_STATE`; the app does not depend on Google Play Services, Firebase, or ML Kit. The *Device & Offline Check* screen reports the device's Google Play Services status and whether network permissions appear in the app manifest. These properties describe this app build and do not imply that a phone itself has no network access.
 
 ---
 
 ## 4. Building the APK
 
 ### Prerequisites
-- Android SDK with API 37 and build-tools 37.0.0
+- Android SDK platform API 37 (the current `compileSdk`)
 - JDK 17+ (e.g. JetBrains Runtime from Android Studio)
 - Gradle wrapper is included (`./gradlew`)
+
+The app's `minSdk` is 26 (Android 8.0). The target SDK is 36. Android 10 is API 29 and is within the supported range.
 
 ### Build Commands
 ```bash
@@ -286,11 +284,10 @@ print("Saved pytorch_predictions.csv!")
   - `ExporterTest.testCsvEscaping` & `testDecimalFormattingAlwaysUsesDot`.
   - `ExporterTest.testStageSummaryStatsMath`.
 
-### What Was Not Tested on Real Hardware
-As an AI coding assistant running in a development environment without physical Android devices:
-- **Real Phone Inference Latency**: Exact latency in milliseconds cannot be simulated and must be measured on the physical target device.
-- **Hardware Thermal Throttling**: The device's actual thermal rise and frequency throttling curves under sustained load must be measured on the target LineageOS phone.
-- **Physical Camera Sensor**: CameraX capture logic was verified to compile and bind lifecycle, but physical sensor frames require physical hardware.
+### Real-Device Scope and Remaining Checks
+- **Inference latency**: A release-build benchmark was measured on a Samsung SM-A750GN. The paper reports that run's median and 95th-percentile end-to-end latency. These results describe that device and run configuration.
+- **Thermal behavior**: Repeat sustained-load measurements under documented room temperature, charging, and device conditions before drawing broader conclusions about thermal throttling.
+- **Device coverage**: CameraX, image decoding, and performance can vary across Android devices. Android 10 compatibility was checked on the Samsung test phone; other devices and Android versions need their own checks.
 
 ---
 

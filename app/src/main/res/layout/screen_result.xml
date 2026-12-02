@@ -107,14 +107,20 @@
             android:layout_marginBottom="8dp" />
 
         <!-- Detections list / summary -->
-        <TextView
-            android:id="@+id/tvDetectionsList"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:textSize="12sp"
-            android:textColor="@color/text_secondary"
-            android:scrollbars="vertical"
-            android:text="No detections" />
+            android:layout_height="144dp"
+            android:fillViewport="true"
+            android:scrollbars="vertical">
+
+            <TextView
+                android:id="@+id/tvDetectionsList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary"
+                android:text="No detections" />
+        </ScrollView>
     </LinearLayout>
 
 </LinearLayout>

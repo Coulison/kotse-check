@@ -188,12 +188,15 @@ class DamageDetector(private val context: Context, val config: ModelConfig) : Cl
     ): PipelineResult {
         val itp = interpreter ?: throw IllegalStateException("Model not loaded")
         val t0 = System.nanoTime()
-        val dec = pre.decode(cr, uri)
+        val dec = pre.decode(cr, uri, keepBitmap)
         val t1 = System.nanoTime()
         val lb = try {
-            pre.letterboxAndPack(dec.bitmap, inputFloats, layoutNchw)
+            pre.letterboxAndPack(dec.rgb, inputFloats, layoutNchw)
         } catch (e: Throwable) {
-            dec.bitmap.recycle(); throw e
+            dec.bitmap?.recycle()
+            throw e
+        } finally {
+            dec.rgb.release()
         }
         val t2 = System.nanoTime()
         inputBuf.rewind()
@@ -201,7 +204,7 @@ class DamageDetector(private val context: Context, val config: ModelConfig) : Cl
         itp.run(inputBuf, outputBuf)
         val t3 = System.nanoTime()
         val firstNormCheck = boxesNormalized == null
-        val dets = decodeOutput(lb, dec.bitmap.width, dec.bitmap.height, dec.origW, dec.origH, loggingFloor, nmsIou)
+        val dets = decodeOutput(lb, dec.origW, dec.origH, dec.origW, dec.origH, loggingFloor, nmsIou)
         val t4 = System.nanoTime()
         inferencesSinceLoad++
         if (firstNormCheck) {
@@ -211,10 +214,7 @@ class DamageDetector(private val context: Context, val config: ModelConfig) : Cl
         val timings = StageTimings(
             (t1 - t0) / 1e6, (t2 - t1) / 1e6, (t3 - t2) / 1e6, (t4 - t3) / 1e6, (t4 - t0) / 1e6
         )
-        val bmp = if (keepBitmap) dec.bitmap else {
-            dec.bitmap.recycle(); null
-        }
-        return PipelineResult(imageId, dec.origW, dec.origH, dets, timings, bmp, nmsIou, loggingFloor)
+        return PipelineResult(imageId, dec.origW, dec.origH, dets, timings, dec.bitmap, nmsIou, loggingFloor)
     }
 
     private fun decodeOutput(

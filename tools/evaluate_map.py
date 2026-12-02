@@ -30,12 +30,19 @@ def dedupe_first_pass(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def ap_101(recall, precision):
+    # Add the standard (recall=0, precision=1) and terminal (recall=1,
+    # precision=0) points before forming the precision envelope. Without
+    # the leading point, np.interp uses the first measured recall/precision
+    # for recall values below the first TP and can distort the 101-point AP.
     mrec = np.concatenate(([0.0], recall, [1.0]))
     mpre = np.concatenate(([1.0], precision, [0.0]))
     mpre = np.flip(np.maximum.accumulate(np.flip(mpre)))
     x = np.linspace(0, 1, 101)
-    trap = getattr(np, "trapezoid", None) or np.trapz   # numpy 2.x renamed trapz
-    return float(trap(np.interp(x, mrec, mpre), x))
+    # COCO/Ultralytics-style 101-point interpolation samples the maximum
+    # precision at recall >= each threshold, then takes the arithmetic mean.
+    sampled = np.array([mpre[mrec >= threshold].max() if np.any(mrec >= threshold) else 0.0
+                        for threshold in x])
+    return float(sampled.mean())
 
 
 def evaluate(df: pd.DataFrame, gt_by_image: dict):
@@ -93,7 +100,9 @@ def main():
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
-    df = pd.read_csv(a.detections)
+    # Image IDs are filename stems; read as strings so numeric-looking stems
+    # such as "000015" retain their leading zeroes and match label filenames.
+    df = pd.read_csv(a.detections, dtype={"image_id": str})
     n_raw = len(df)
     if not a.keep_duplicates:
         df = dedupe_first_pass(df)
