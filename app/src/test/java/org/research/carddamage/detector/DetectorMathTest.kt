@@ -196,6 +196,47 @@ class DetectorMathTest {
         assertEquals(0.75f, post.outConf[2], 1e-4f)
     }
 
+    @Test
+    fun topKDoesNotDropDistinctDetections() {
+        val n = 500
+        val c = 2
+        val out = FloatArray((4 + c) * n)
+        for (i in 0 until 400) {
+            setCandidate(out, n, idx = i, cx = 100f + i * 0.01f, cy = 100f, w = 50f, h = 50f, classId = 0, conf = 0.9f - i * 0.0001f)
+        }
+        setCandidate(out, n, idx = 450, cx = 400f, cy = 400f, w = 50f, h = 50f, classId = 1, conf = 0.2f)
+        val post = Postprocessor(c, n, preNmsTopK = n, maxDetections = 300)
+        val kept = post.run(out, confFloor = 0.01f, iouThr = 0.45f, boxScale = 1f)
+        assertEquals(2, kept)
+        assertTrue((0 until kept).any { post.outCls[it] == 1 })
+    }
+
+    @Test
+    fun shippedPreNmsTopKIsLargeEnough() {
+        val configFile = listOf(
+            java.io.File("src/main/assets/model_config.json"),
+            java.io.File("app/src/main/assets/model_config.json")
+        ).first { it.exists() }
+        val text = configFile.readText()
+        val k = Regex("\"pre_nms_top_k\"\\s*:\\s*(\\d+)").find(text)!!.groupValues[1].toInt()
+        assertTrue("pre_nms_top_k=$k is too small for a 0.01 logging floor", k >= 1000)
+    }
+
+    @Test
+    fun modelConfigClassNamesMatchLabels() {
+        val configFile = listOf(
+            java.io.File("src/main/assets/model_config.json"),
+            java.io.File("app/src/main/assets/model_config.json")
+        ).first { it.exists() }
+        val text = configFile.readText()
+        val arrayMatch = Regex("\"class_names\"\\s*:\\s*\\[(.*?)]", RegexOption.DOT_MATCHES_ALL).find(text)!!
+        val names = Regex("\"([^\"]+)\"").findAll(arrayMatch.groupValues[1]).map { it.groupValues[1] }.toList()
+        assertEquals(
+            listOf("dent", "scratch", "crack", "glass shatter", "lamp broken", "tire flat"),
+            names
+        )
+    }
+
     private fun setCandidate(
         arr: FloatArray, n: Int, idx: Int,
         cx: Float, cy: Float, w: Float, h: Float,

@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_dark"
     android:orientation="vertical">
 
     <!-- Top Bar -->
@@ -10,12 +11,13 @@
         android:layout_height="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="12dp"
+        android:paddingStart="8dp"
         android:paddingEnd="12dp"
-        android:background="#1E1E1E">
+        android:background="@color/bg_topbar">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeviceInfoBack"
+            style="@style/Widget.App.Button.TopBar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="&lt; Back" />
@@ -25,10 +27,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Device &amp; Offline Evidence"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:paddingStart="12dp" />
+            android:paddingStart="8dp" />
     </LinearLayout>
 
     <ScrollView
@@ -39,25 +41,30 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="24dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Offline &amp; Environment Audit"
+                android:textColor="@color/text_primary"
                 android:textStyle="bold"
                 android:textSize="18sp"
-                android:layout_marginBottom="8dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:id="@+id/tvDeviceJsonContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#F0F0F0"
-                android:padding="12dp"
+                android:background="@drawable/bg_code"
+                android:padding="14dp"
                 android:fontFamily="monospace"
                 android:textSize="12sp"
-                android:textColor="#111111"
+                android:textColor="@color/text_primary"
+                android:lineSpacingExtra="2dp"
                 android:text="Loading device information..." />
 
         </LinearLayout>

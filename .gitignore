@@ -2,8 +2,27 @@
 .kotlin/
 build/
 app/build/
+.venv/
 local.properties
 .idea/
 *.iml
 captures/
 __pycache__/
+
+# Local CarDD research data and generated evaluation artifacts; keep out of Git.
+/CarDD_handoff_bundle/
+/parity_test/
+/tools/test/
+/tools/20*/
+/tools/000128_*
+/tools/detections.csv*
+/tools/ref_predictions_test_pytorch.csv
+/tools/map_*.json
+/tools/run_*/
+/tools/results.csv
+/tools/run_config.json
+/tools/exif_orientation_test/
+/tools/*_input_*.bin
+/tools/*_decoded_*.png
+/tmp/
+/output/

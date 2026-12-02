@@ -8,11 +8,11 @@ class AppPreferences(context: Context) {
         context.getSharedPreferences("cardd_prefs", Context.MODE_PRIVATE)
 
     var displayConfidence: Float
-        get() = prefs.getFloat(KEY_DISPLAY_CONF, 0.35f)
+        get() = prefs.getFloat(KEY_DISPLAY_CONF, 0.25f)
         set(value) = prefs.edit().putFloat(KEY_DISPLAY_CONF, value).apply()
 
     var nmsIou: Float
-        get() = prefs.getFloat(KEY_NMS_IOU, 0.60f)
+        get() = prefs.getFloat(KEY_NMS_IOU, 0.45f)
         set(value) = prefs.edit().putFloat(KEY_NMS_IOU, value).apply()
 
     var loggingFloor: Float
